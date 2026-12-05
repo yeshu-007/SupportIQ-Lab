@@ -15,17 +15,22 @@ NEW_ROWS = [
 ]
 
 def null_rate(rows, field):
-    """Fraction of rows whose `field` is None or empty string, round(.,2)."""
-    def null_rate(rows, field):
+    """Return the fraction of rows where field is None or an empty string."""
     if not rows:
         return 0.0
-    missing_count = sum(row.get(field) in (None, "") for row in rows)
+
+    missing_count = 0
+    for row in rows:
+        value = row.get(field)
+        if value is None or value == "":
+            missing_count += 1
+
     return round(missing_count / len(rows), 2)
+
     raise NotImplementedError
 
 def is_fresh(rows, now_ts, max_age_sec):
     """True if (now_ts - latest row ts) <= max_age_sec; False on empty input."""
-    def is_fresh(rows, now_ts, max_age_sec):
     if not rows:
         return False
 
