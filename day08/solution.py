@@ -30,7 +30,7 @@ def null_rate(rows, field):
     raise NotImplementedError
 
 def is_fresh(rows, now_ts, max_age_sec):
-    """True if (now_ts - latest row ts) <= max_age_sec; False on empty input."""
+    """Check whether the newest row is within the allowed age."""
     if not rows:
         return False
 
@@ -39,18 +39,23 @@ def is_fresh(rows, now_ts, max_age_sec):
     raise NotImplementedError
 
 def schema_drift(old_rows, new_rows):
-    """Return (sorted added keys, sorted removed keys) between two row-sets."""
-    def schema_drift(old_rows, new_rows):
-    old_columns = {key for row in old_rows for key in row}
-    new_columns = {key for row in new_rows for key in row}
-    return sorted(new_columns - old_columns), sorted(old_columns - new_columns)
+    """Return sorted lists of added and removed column names."""
+    old_columns = {column for row in old_rows for column in row}
+    new_columns = {column for row in new_rows for column in row}
+
+    added = sorted(new_columns - old_columns)
+    removed = sorted(old_columns - new_columns)
+    return added, removed
     raise NotImplementedError
 
-print("Category null rate:", null_rate(BATCH, "category"))
-print("Order ID null rate:", null_rate(BATCH, "order_id"))
+assert null_rate([{"category": ""}, {"category": "billing"}, {}], "category") == 0.67
+assert null_rate([], "category") == 0.0
 
-print("\nFresh within 50 seconds:", is_fresh(BATCH, now_ts=1300, max_age_sec=50))
-print("Fresh within 49 seconds:", is_fresh(BATCH, now_ts=1300, max_age_sec=49))
+assert is_fresh([{"ts": 100}, {"ts": 110}], now_ts=120, max_age_sec=10)
+assert not is_fresh([{"ts": 109}], now_ts=120, max_age_sec=10)
+assert not is_fresh([], now_ts=120, max_age_sec=10)
 
-print("\nAdded columns:", added)
-print("Removed columns:", removed)
+assert schema_drift(
+    [{"id": 1, "category": "billing"}, {"id": 2, "legacy": True}],
+    [{"id": 3, "category": "billing"}, {"id": 4, "sentiment": "neutral"}],
+) == (["sentiment"], ["legacy"])
