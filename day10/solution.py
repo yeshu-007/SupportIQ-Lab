@@ -1,6 +1,15 @@
 from copy import deepcopy
 
 
+SAMPLE_RUNS = [
+    {"run_id": 1, "params": {"C": 0.1}, "metrics": {"f1": 0.71, "loss": 0.44}},
+    {"run_id": 2, "params": {"C": 1.0}, "metrics": {"f1": 0.83, "loss": 0.30}},
+    {"run_id": 3, "params": {"C": 2.0}, "metrics": {"f1": 0.83, "loss": 0.25}},
+    {"run_id": 4, "params": {"C": 5.0}, "metrics": {"loss": 0.22}},
+]
+
+
+
 def record_run(store, params, metrics) -> int:
     """Append a run and return its new ID."""
     run_id = len(store) + 1
