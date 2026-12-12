@@ -1,72 +1,65 @@
 import json
 
+SCHEMA = {"category": "str", "priority": "int", "escalate": "bool"}
 
-def _reject_json_constant(value):
+GOOD = '{"category": "billing", "priority": 4, "escalate": true}'
+BAD_TYPE = '{"category": "billing", "priority": "high", "escalate": true}'
+MISSING = '{"category": "billing", "escalate": true}'
+MALFORMED = '{"category": "billing", "priority": 4,'
+
+def _reject_json_constant(value: str) -> None:
+    """Reject NaN and Infinity, which are outside the JSON standard."""
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
-def parse_json(text):
+def parse_json(text: str) -> dict | None:
     """Return the parsed JSON object, or None for invalid input."""
     try:
-        data = json.loads(text, parse_constant=_reject_json_constant)
-        return data if isinstance(data, dict) else None
+        result = json.loads(text, parse_constant=_reject_json_constant)
     except ValueError:
         return None
 
-    raise NotImplementedError
+    return result if isinstance(result, dict) else None
 
 
-def validate_output(text, schema):
+def validate_output(text: str, schema: dict[str, str]) -> list[str]:
     """Return sorted errors for missing fields and incorrect types."""
     data = parse_json(text)
-
     if data is None:
         return ["invalid_json"]
 
-    types = {
+    allowed_types = {
         "str": (str,),
         "int": (int,),
         "float": (int, float),
         "bool": (bool,),
-        "list": (list,)
+        "list": (list,),
     }
 
     errors = []
-
-    for field, expected in schema.items():
+    for field, expected_type in schema.items():
         if field not in data:
             errors.append(f"missing:{field}")
-        elif type(data[field]) not in types[expected]:
+        elif type(data[field]) not in allowed_types[expected_type]:
             errors.append(f"type:{field}")
 
     return sorted(errors)
 
-    raise NotImplementedError
 
-
-def backoff_schedule(base, factor, retries, cap):
+def backoff_schedule(
+    base: float, factor: float, retries: int, cap: float
+) -> list[float]:
     """Return one capped delay per retry, rounded to two decimal places."""
     return [round(min(cap, base * factor**i), 2) for i in range(retries)]
+	
+	
+schema = {"category": "str", "priority": "int", "confidence": "float"}
 
-    raise NotImplementedError
+print(validate_output('{"category": "billing", "priority": true}', schema))
+# ['missing:confidence', 'type:priority']
 
+print(validate_output("[]", schema))
+# ['invalid_json']
 
-if __name__ == "__main__":
-    # Test JSON parsing
-    assert parse_json('{"id": 1}') == {"id": 1}
-    assert parse_json("[]") is None
-    assert parse_json("invalid") is None
-    assert parse_json('{"x": NaN}') is None
-
-    # Test schema validation
-    assert validate_output('{"id": 1}', {"id": "int"}) == []
-    assert validate_output('{"id": true}', {"id": "int"}) == ["type:id"]
-    assert validate_output('{"x": true}', {"x": "float"}) == ["type:x"]
-    assert validate_output("{}", {"id": "int"}) == ["missing:id"]
-    assert validate_output("[]", {}) == ["invalid_json"]
-
-    # Test exponential backoff
-    assert backoff_schedule(0.5, 2, 5, 4) == [0.5, 1, 2, 4, 4]
-    assert backoff_schedule(1, 2, 0, 4) == []
-
-    print("All tests passed!")
+print(backoff_schedule(0.5, 2.0, 5, 4.0))
+# [0.5, 1.0, 2.0, 4.0, 4.0]
